@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合查询平台</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #000;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* 增强下雨特效 */
+        #rain-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .rain-drop {
+            position: absolute;
+            width: 1px;
+            height: 25px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.2));
+            animation: rain-fall linear infinite;
+            filter: blur(0.5px);
+        }
+        
+        .rain-drop:nth-child(4n) {
+            height: 15px;
+            width: 0.5px;
+            opacity: 0.5;
+        }
+        
+        .rain-drop:nth-child(3n) {
+            height: 30px;
+            opacity: 0.7;
+        }
+        
+        .rain-drop:nth-child(5n) {
+            height: 20px;
+            opacity: 0.4;
+        }
+        
+        @keyframes rain-fall {
+            0% {
+                transform: translateY(-100px) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(100vh) translateX(20px);
+                opacity: 0;
+            }
+        }
+        
+        /* 添加闪电效果 */
+        .lightning {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.3);
+            opacity: 0;
+            z-index: 2;
+            pointer-events: none;
+        }
+        
+        /* 欢迎页面样式 */
+        #welcome-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+        
+        .welcome-content {
+            background: rgba(20, 20, 20, 0.9);
+            border-radius: 15px;
+            padding: 40px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+            border: 1px solid #333;
+            z-index: 101;
+            position: relative;
+        }
+        
+        h1 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 28px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .subtitle {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ddd;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            outline: none;
+        }
+        
+        button {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background: #444;
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        /* 主页面样式 */
+        #main-page {
+            display: none;
+            padding: 20px;
+            padding-bottom: 80px; /* 为底部功能区留空间 */
+            position: relative;
+            z-index: 10;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+        
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #333;
+            margin-right: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 1px solid #555;
+        }
+        
+        .time-left {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            border: 1px solid #444;
+        }
+        
+        .device-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        
+        .device-info h3 {
+            color: #fff;
+            margin-bottom: 10px;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .info-item {
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            font-size: 14px;
+            border: 1px solid #333;
+        }
+        
+        /* 底部功能区 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(20, 20, 20, 0.95);
+            border-top: 1px solid #333;
+            padding: 10px 0;
+            display: flex;
+            justify-content: space-around;
+            z-index: 50;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.3s;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+        
+        .nav-item.active, .nav-item:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .nav-text {
+            font-size: 12px;
+        }
+        
+        /* 功能面板 */
+        .panel {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(20, 20, 20, 0.8);
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        
+        .panel.active {
+            display: block;
+        }
+        
+        .function-btn {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            width: 100%;
+            margin-top: 15px;
+        }
+        
+        .function-btn:hover {
+            background: #444;
+            border-color: #fff;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        
+        /* 木鱼样式 */
+        .wooden-fish {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+        
+        .fish {
+            width: 120px;
+            height: 80px;
+            background: #333;
+            border-radius: 60px 60px 10px 10px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            margin-bottom: 20px;
+            border: 1px solid #555;
+        }
+        
+        .fish:after {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 20px;
+            background: #444;
+            border-radius: 50%;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .fish:active {
+            transform: translateY(5px);
+        }
+        
+        .counter {
+            font-size: 24px;
+            color: #fff;
+            margin-top: 10px;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 音乐播放器 */
+        .music-player {
+            display: flex;
+            align-items: center;
+            margin-top: 20px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+        
+        .music-info {
+            flex: 1;
+            padding-left: 15px;
+        }
+        
+        .music-title {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        .music-artist {
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        .music-controls {
+            display: flex;
+            align-items: center;
+        }
+        
+        .music-btn {
+            background: none;
+            border: 1px solid #555;
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            margin: 0 5px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .music-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fff;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 600px) {
+            .welcome-content {
+                padding: 25px;
+                width: 95%;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-text {
+                font-size: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 下雨特效 -->
+    <div id="rain-container"></div>
+    
+    <!-- 闪电效果 -->
+    <div class="lightning" id="lightning"></div>
+    
+    <!-- 欢迎页面 -->
+    <div id="welcome-page">
+        <div class="welcome-content">
+            <h1>综合查询平台</h1>
+            <p class="subtitle">请输入卡密进入</p>
+            
+            <div class="input-group">
+                <label for="card-key">卡密</label>
+                <input type="text" id="card-key" placeholder="请输入您的卡密">
+            </div>
+            
+            <button id="enter-btn">进入系统</button>
+            <div class="error-message" id="error-message">卡密无效或已过期，请检查后重新输入！</div>
+        </div>
+    </div>
+    
+    <!-- 主页面 -->
+    <div id="main-page">
+        <div class="header">
+            <div class="user-info">
+                <div class="avatar">用户</div>
+                <div>
+                    <div>欢迎使用</div>
+                    <div class="time-left" id="time-left">剩余时间: --</div>
+                </div>
+            </div>
+            <div id="current-time">--:--:--</div>
+        </div>
+        
+        <div class="device-info">
+            <h3>设备信息</h3>
+            <div class="info-grid">
+                <div class="info-item">IP地址: <span id="ip-address">获取中...</span></div>
+                <div class="info-item">浏览器: <span id="browser-info">获取中...</span></div>
+                <div class="info-item">操作系统: <span id="os-info">获取中...</span></div>
+                <div class="info-item">设备ID: <span id="device-id">获取中...</span></div>
+            </div>
+        </div>
+        
+        <!-- 综合查询面板 -->
+        <div id="query-panel" class="panel active">
+            <h3>综合查询</h3>
+            <p>点击下方按钮跳转到综合查询页面</p>
+            <button class="function-btn" id="query-btn">综合查询</button>
+        </div>
+        
+        <!-- 敲木鱼面板 -->
+        <div id="fish-panel" class="panel">
+            <h3>敲木鱼</h3>
+            <p>点击木鱼积攒功德</p>
+            <div class="wooden-fish">
+                <div class="fish" id="wooden-fish"></div>
+                <div class="counter">功德: <span id="merit-count">0</span></div>
+            </div>
+        </div>
+        
+        <!-- 客服面板 -->
+        <div id="service-panel" class="panel">
+            <h3>快手客服</h3>
+            <p>点击下方按钮联系客服</p>
+            <button class="function-btn" id="service-btn">联系客服</button>
+            
+            <div class="music-player">
+                <div class="music-info">
+                    <div class="music-title">网易云音乐</div>
+                    <div class="music-artist" id="music-status">准备播放</div>
+                </div>
+                <div class="music-controls">
+                    <button class="music-btn" id="play-btn">▶</button>
+                    <button class="music-btn" id="pause-btn">⏸</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部导航 -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-panel="query-panel">
+            <div class="nav-icon">🔍</div>
+            <div class="nav-text">综合查询</div>
+        </div>
+        <div class="nav-item" data-panel="fish-panel">
+            <div class="nav-icon">🐟</div>
+            <div class="nav-text">敲木鱼</div>
+        </div>
+        <div class="nav-item" data-panel="service-panel">
+            <div class="nav-icon">💁</div>
+            <div class="nav-text">客服</div>
+        </div>
+    </div>
+    
+    <!-- 音频元素 -->
+    <audio id="background-music" loop>
+        <!-- 使用可公开访问的音乐链接替代网易云音乐 -->
+        <source src="https://music.163.com/song/media/outer/url?id=2728656700.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script>
+        // 生成增强下雨特效
+        function createRain() {
+            const rainContainer = document.getElementById('rain-container');
+            const rainCount = 200; // 增加雨滴数量
+            
+            for (let i = 0; i < rainCount; i++) {
+                const drop = document.createElement('div');
+                drop.classList.add('rain-drop');
+                
+                // 随机位置
+                const left = Math.random() * 100;
+                drop.style.left = `${left}%`;
+                
+                // 随机动画延迟和持续时间
+                const delay = Math.random() * 5;
+                const duration = 0.5 + Math.random() * 1.5; // 更快的速度变化
+                
+                drop.style.animationDelay = `${delay}s`;
+                drop.style.animationDuration = `${duration}s`;
+                
+                rainContainer.appendChild(drop);
+            }
+        }
+        
+        // 闪电效果
+        function createLightning() {
+            const lightning = document.getElementById('lightning');
+            
+            function flash() {
+                // 随机闪电间隔
+                const nextFlash = Math.random() * 10000 + 5000; // 5-15秒
+                
+                setTimeout(() => {
+                    // 快速闪烁效果
+                    lightning.style.opacity = '0.3';
+                    setTimeout(() => {
+                        lightning.style.opacity = '0';
+                        setTimeout(() => {
+                            lightning.style.opacity = '0.2';
+                            setTimeout(() => {
+                                lightning.style.opacity = '0';
+                                flash(); // 递归调用下一次闪电
+                            }, 50);
+                        }, 100);
+                    }, 30);
+                }, nextFlash);
+            }
+            
+            flash();
+        }
+        
+        // 生成设备ID
+        function generateDeviceId() {
+            let deviceId = localStorage.getItem('deviceId');
+            if (!deviceId) {
+                deviceId = 'device_' + Math.random().toString(36).substr(2, 9);
+                localStorage.setItem('deviceId', deviceId);
+            }
+            return deviceId;
+        }
+        
+        // 更新当前时间
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = timeString;
+        }
+        
+        // 自动播放音乐
+        function autoPlayMusic() {
+            const music = document.getElementById('background-music');
+            const musicStatus = document.getElementById('music-status');
+            
+            // 设置音量
+            music.volume = 0.5;
+            
+            // 尝试自动播放
+            const playPromise = music.play();
+            
+            if (playPromise !== undefined) {
+                playPromise.then(() => {
+                    // 自动播放成功
+                    musicStatus.textContent = '正在自动播放';
+                    console.log('音乐自动播放成功');
+                }).catch(error => {
+                    // 自动播放失败
+                    console.log('自动播放失败:', error);
+                    musicStatus.textContent = '自动播放失败，请手动播放';
+                    
+                    // 添加一个全局点击事件来启动音乐
+                    document.body.addEventListener('click', function startMusicOnClick() {
+                        music.play().then(() => {
+                            musicStatus.textContent = '正在播放';
+                        });
+                        document.body.removeEventListener('click', startMusicOnClick);
+                    }, { once: true });
+                });
+            }
+        }
+        
+        // 卡密验证逻辑
+        document.getElementById('enter-btn').addEventListener('click', function() {
+            const cardKey = document.getElementById('card-key').value.trim();
+            const errorMessage = document.getElementById('error-message');
+            
+            // 隐藏错误消息
+            errorMessage.style.display = 'none';
+            
+            const cardList = {
+                'K7F2P9X4L3': 1, // 1分钟
+                'M8D1Q6Z5W2': 1440, // 1天 (1440分钟)
+                'R3T7H4Y9J6': 10080, // 7天
+                'B5N2G8S1V7': 28800, // 20天
+                'C9E4J3K6A8': 9999999 // 永久
+            };
+            
+            if (cardList.hasOwnProperty(cardKey)) {
+                // 检查卡密是否已使用过
+                const database = JSON.parse(localStorage.getItem('userDatabase') || '{}');
+                const deviceId = generateDeviceId();
+                
+                // 检查该卡密是否已被任何设备使用过
+                let cardAlreadyUsed = false;
+                for (const id in database) {
+                    if (database[id].cardKey === cardKey) {
+                        cardAlreadyUsed = true;
+                        break;
+                    }
+                }
+                
+                if (cardAlreadyUsed) {
+                    errorMessage.textContent = '该卡密已被使用，请使用新的卡密！';
+                    errorMessage.style.display = 'block';
+                    return;
+                }
+                
+                // 计算到期时间
+                const minutes = cardList[cardKey];
+                const expiryTime = new Date().getTime() + (minutes * 60 * 1000);
+                
+                // 保存到本地存储
+                localStorage.setItem('cardKey', cardKey);
+                localStorage.setItem('expiryTime', expiryTime);
+                localStorage.setItem('deviceId', deviceId);
+                
+                // 保存到"数据库" (模拟)
+                saveToDatabase(deviceId, cardKey, expiryTime);
+                
+                // 切换到主页面
+                document.getElementById('welcome-page').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('welcome-page').style.display = 'none';
+                    document.getElementById('main-page').style.display = 'block';
+                    startTimer();
+                    getDeviceInfo();
+                    // 自动播放音乐
+                    autoPlayMusic();
+                }, 500);
+            } else {
+                errorMessage.style.display = 'block';
+            }
+        });
+        
+        // 模拟数据库保存
+        function saveToDatabase(deviceId, cardKey, expiryTime) {
+            // 在实际应用中，这里应该是发送到服务器的API
+            // 这里我们只是保存到localStorage模拟
+            const database = JSON.parse(localStorage.getItem('userDatabase') || '{}');
+            database[deviceId] = {
+                cardKey: cardKey,
+                expiryTime: expiryTime,
+                lastLogin: new Date().getTime()
+            };
+            localStorage.setItem('userDatabase', JSON.stringify(database));
+        }
+        
+        // 检查是否有有效的卡密
+        window.addEventListener('load', function() {
+            // 初始化下雨特效
+            createRain();
+            
+            // 初始化闪电效果
+            createLightning();
+            
+            // 初始化时间显示
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            
+            // 检查卡密
+            const deviceId = generateDeviceId();
+            const database = JSON.parse(localStorage.getItem('userDatabase') || '{}');
+            const userData = database[deviceId];
+            
+            if (userData) {
+                const currentTime = new Date().getTime();
+                if (currentTime < userData.expiryTime) {
+                    // 卡密仍然有效
+                    document.getElementById('welcome-page').style.display = 'none';
+                    document.getElementById('main-page').style.display = 'block';
+                    startTimer();
+                    getDeviceInfo();
+                    // 自动播放音乐
+                    autoPlayMusic();
+                } else {
+                    // 卡密已过期，从数据库中删除该设备记录
+                    delete database[deviceId];
+                    localStorage.setItem('userDatabase', JSON.stringify(database));
+                    localStorage.removeItem('cardKey');
+                    localStorage.removeItem('expiryTime');
+                }
+            }
+        });
+        
+        // 倒计时功能
+        function startTimer() {
+            const database = JSON.parse(localStorage.getItem('userDatabase') || '{}');
+            const deviceId = generateDeviceId();
+            const userData = database[deviceId];
+            
+            if (!userData) {
+                // 没有找到用户数据，返回登录页面
+                alert('您的卡密已过期，请重新输入卡密！');
+                location.reload();
+                return;
+            }
+            
+            const expiryTime = userData.expiryTime;
+            const timeLeftElement = document.getElementById('time-left');
+            
+            function updateTimer() {
+                const currentTime = new Date().getTime();
+                const timeLeft = expiryTime - currentTime;
+                
+                if (timeLeft <= 0) {
+                    timeLeftElement.textContent = '卡密已过期';
+                    // 从数据库中删除
+                    delete database[deviceId];
+                    localStorage.setItem('userDatabase', JSON.stringify(database));
+                    localStorage.removeItem('cardKey');
+                    localStorage.removeItem('expiryTime');
+                    
+                    setTimeout(() => {
+                        alert('您的卡密已过期，请重新输入卡密！');
+                        location.reload();
+                    }, 1000);
+                    return;
+                }
+                
+                const days = Math.floor(timeLeft / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                
+                if (days > 0) {
+                    timeLeftElement.textContent = `剩余时间: ${days}天 ${hours}小时 ${minutes}分`;
+                } else if (hours > 0) {
+                    timeLeftElement.textContent = `剩余时间: ${hours}小时 ${minutes}分 ${seconds}秒`;
+                } else {
+                    timeLeftElement.textContent = `剩余时间: ${minutes}分 ${seconds}秒`;
+                }
+            }
+            
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        }
+        
+        // 获取设备信息
+        function getDeviceInfo() {
+            // 获取IP地址 - 使用多个API提高成功率
+            const ipApis = [
+                'https://api.ipify.org?format=json',
+                'https://api.myip.com',
+                'https://ipinfo.io/json'
+            ];
+            
+            function tryNextApi(index) {
+                if (index >= ipApis.length) {
+                    document.getElementById('ip-address').textContent = '获取失败';
+                    return;
+                }
+                
+                fetch(ipApis[index])
+                    .then(response => response.json())
+                    .then(data => {
+                        let ip = data.ip || data.ipAddress;
+                        if (!ip && data.query) ip = data.query;
+                        document.getElementById('ip-address').textContent = ip || '未知';
+                    })
+                    .catch(() => {
+                        tryNextApi(index + 1);
+                    });
+            }
+            
+            tryNextApi(0);
+            
+            // 获取浏览器信息
+            document.getElementById('browser-info').textContent = getBrowserInfo();
+            
+            // 获取操作系统信息
+            document.getElementById('os-info').textContent = getOSInfo();
+            
+            // 显示设备ID
+            document.getElementById('device-id').textContent = generateDeviceId();
+        }
+        
+        // 获取浏览器信息
+        function getBrowserInfo() {
+            const userAgent = navigator.userAgent;
+            let browser = "未知浏览器";
+            
+            if (userAgent.includes("Chrome") && !userAgent.includes("Edg")) {
+                browser = "Chrome";
+            } else if (userAgent.includes("Firefox")) {
+                browser = "Firefox";
+            } else if (userAgent.includes("Safari") && !userAgent.includes("Chrome")) {
+                browser = "Safari";
+            } else if (userAgent.includes("Edg")) {
+                browser = "Edge";
+            } else if (userAgent.includes("MSIE") || userAgent.includes("Trident")) {
+                browser = "Internet Explorer";
+            }
+            
+            return browser;
+        }
+        
+        // 获取操作系统信息
+        function getOSInfo() {
+            const userAgent = navigator.userAgent;
+            let os = "未知操作系统";
+            
+            if (userAgent.includes("Windows")) {
+                os = "Windows";
+            } else if (userAgent.includes("Mac")) {
+                os = "macOS";
+            } else if (userAgent.includes("Linux")) {
+                os = "Linux";
+            } else if (userAgent.includes("Android")) {
+                os = "Android";
+            } else if (userAgent.includes("iOS") || userAgent.includes("iPhone") || userAgent.includes("iPad")) {
+                os = "iOS";
+            }
+            
+            return os;
+        }
+        
+        // 底部导航切换
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                // 更新活动状态
+                document.querySelectorAll('.nav-item').forEach(nav => {
+                    nav.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                // 显示对应面板
+                const panelId = this.getAttribute('data-panel');
+                document.querySelectorAll('.panel').forEach(panel => {
+                    panel.classList.remove('active');
+                });
+                document.getElementById(panelId).classList.add('active');
+            });
+        });
+        
+        // 综合查询按钮 - 隐藏链接
+        document.getElementById('query-btn').addEventListener('click', function() {
+            // 隐藏链接，使用JavaScript直接跳转
+            window.location.href = 'https://library.aiuys.com/?_=bkA';
+        });
+        
+        // 客服按钮
+        document.getElementById('service-btn').addEventListener('click', function() {
+            window.open('https://v.kuaishou.com/n9ZXecyF', '_blank');
+        });
+        
+        // 敲木鱼功能
+        let meritCount = 0;
+        const woodenFish = document.getElementById('wooden-fish');
+        const meritCountElement = document.getElementById('merit-count');
+        
+        woodenFish.addEventListener('click', function() {
+            meritCount++;
+            meritCountElement.textContent = meritCount;
+            
+            // 添加点击效果
+            this.style.transform = 'translateY(5px)';
+            setTimeout(() => {
+                this.style.transform = 'translateY(0)';
+            }, 100);
+            
+            // 播放音效
+            const audio = new Audio();
+            audio.src = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==";
+            audio.play();
+        });
+        
+        // 音乐控制
+        const music = document.getElementById('background-music');
+        const playBtn = document.getElementById('play-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const musicStatus = document.getElementById('music-status');
+        
+        // 音乐加载事件
+        music.addEventListener('loadstart', function() {
+            musicStatus.textContent = '正在加载音乐...';
+        });
+        
+        music.addEventListener('canplay', function() {
+            musicStatus.textContent = '准备播放';
+        });
+        
+        music.addEventListener('playing', function() {
+            musicStatus.textContent = '正在播放';
+        });
+        
+        music.addEventListener('pause', function() {
+            musicStatus.textContent = '已暂停';
+        });
+        
+        music.addEventListener('error', function(e) {
+            console.log('音乐加载错误:', e);
+            musicStatus.textContent = '播放失败，请检查网络';
+        });
+        
+        playBtn.addEventListener('click', function() {
+            music.play().catch(e => {
+                console.log('播放失败:', e);
+                musicStatus.textContent = '播放失败，请点击页面任意位置后重试';
+            });
+        });
+        
+        pauseBtn.addEventListener('click', function() {
+            music.pause();
+        });
+    </script>
+</body>
+  </html>
